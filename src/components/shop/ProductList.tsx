@@ -1,10 +1,10 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronRight, SlidersHorizontal } from "lucide-react";
+import { ChevronRight, SlidersHorizontal, X, ShoppingCart, CreditCard } from "lucide-react";
 
 interface Product {
     id: number;
@@ -23,12 +23,12 @@ const ProductList = ({ categorySlug, categoryName }: ProductListProps) => {
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
     const [sortBy, setSortBy] = useState("new");
+    const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
     useEffect(() => {
         const fetchProducts = async () => {
             setLoading(true);
             try {
-                // AWS 서버의 API 주소 사용
                 const response = await fetch(`http://52.78.157.86/api/get_products.php?category=${categorySlug}`);
                 const data = await response.json();
                 setProducts(data);
@@ -45,8 +45,14 @@ const ProductList = ({ categorySlug, categoryName }: ProductListProps) => {
     const sortedProducts = [...products].sort((a, b) => {
         if (sortBy === "price-low") return a.price - b.price;
         if (sortBy === "price-high") return b.price - a.price;
-        return 0; // default (new)
+        return 0;
     });
+
+    const handleQuickView = (e: React.MouseEvent, product: Product) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setQuickViewProduct(product);
+    };
 
     return (
         <div className="min-h-screen bg-white pt-32 pb-20">
@@ -69,7 +75,6 @@ const ProductList = ({ categorySlug, categoryName }: ProductListProps) => {
                             {categoryName}
                         </motion.h1>
                         
-                        {/* Sort Options */}
                         <div className="flex items-center gap-4 border-b border-gray-100 pb-2">
                             <SlidersHorizontal size={18} className="text-gray-400" />
                             <select 
@@ -113,22 +118,25 @@ const ProductList = ({ categorySlug, categoryName }: ProductListProps) => {
                             >
                                 <Link href={`/shop/product/${product.id}`}>
                                     <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-brand-secondary mb-6">
-                                    <Image
-                                        src={product.image_url || "/images/placeholder.jpg"}
-                                        alt={product.name}
-                                        fill
-                                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
-                                        className="object-cover transition-transform duration-700 group-hover:scale-110"
-                                        loading="lazy"
-                                        unoptimized={true}
-                                    />
-                                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-300" />
-                                    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 translate-y-10 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300 w-11/12">
-                                        <button className="w-full bg-white/90 backdrop-blur-md text-brand-primary py-3 rounded-xl text-sm font-bold shadow-xl active:scale-95 transition-transform">
-                                            QUICK VIEW
-                                        </button>
+                                        <Image
+                                            src={product.image_url || "/images/placeholder.jpg"}
+                                            alt={product.name}
+                                            fill
+                                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
+                                            className="object-cover transition-transform duration-700 group-hover:scale-110"
+                                            loading="lazy"
+                                            unoptimized={true}
+                                        />
+                                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-300" />
+                                        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 translate-y-10 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300 w-11/12">
+                                            <button 
+                                                onClick={(e) => handleQuickView(e, product)}
+                                                className="w-full bg-white/90 backdrop-blur-md text-brand-primary py-3 rounded-xl text-sm font-bold shadow-xl active:scale-95 transition-transform hover:bg-white"
+                                            >
+                                                QUICK VIEW
+                                            </button>
+                                        </div>
                                     </div>
-                                </div>
                                     <div className="space-y-2">
                                         <h3 className="text-lg font-bold text-brand-text group-hover:text-brand-primary transition-colors">
                                             {product.name}
@@ -152,6 +160,80 @@ const ProductList = ({ categorySlug, categoryName }: ProductListProps) => {
                     </div>
                 )}
             </div>
+
+            {/* Quick View Modal */}
+            <AnimatePresence>
+                {quickViewProduct && (
+                    <>
+                        <motion.div 
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            onClick={() => setQuickViewProduct(null)}
+                            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[100]"
+                        />
+                        <motion.div 
+                            initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                            className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-4xl bg-white rounded-3xl shadow-2xl z-[101] overflow-hidden"
+                        >
+                            <button 
+                                onClick={() => setQuickViewProduct(null)}
+                                className="absolute top-6 right-6 p-2 rounded-full bg-brand-secondary text-brand-primary hover:rotate-90 transition-all duration-300 z-10"
+                            >
+                                <X size={20} />
+                            </button>
+
+                            <div className="flex flex-col md:flex-row h-full">
+                                {/* Left: Product Image */}
+                                <div className="md:w-1/2 aspect-square relative bg-brand-secondary">
+                                    <Image
+                                        src={quickViewProduct.image_url}
+                                        alt={quickViewProduct.name}
+                                        fill
+                                        className="object-cover"
+                                        unoptimized
+                                    />
+                                </div>
+
+                                {/* Right: Product Info */}
+                                <div className="md:w-1/2 p-10 flex flex-col justify-center">
+                                    <span className="text-brand-primary font-bold text-xs tracking-widest uppercase mb-2">QUICK VIEW</span>
+                                    <h2 className="text-3xl font-serif font-bold text-brand-text mb-4 leading-tight">
+                                        {quickViewProduct.name}
+                                    </h2>
+                                    <p className="text-gray-500 mb-8 leading-relaxed">
+                                        {quickViewProduct.description}
+                                    </p>
+                                    <div className="mb-10">
+                                        <p className="text-gray-400 text-sm font-medium mb-1">판매가</p>
+                                        <p className="text-3xl font-serif font-bold text-brand-primary">
+                                            ₩ {quickViewProduct.price.toLocaleString()}
+                                        </p>
+                                    </div>
+
+                                    <div className="flex gap-4">
+                                        <Link 
+                                            href={`/shop/product/${quickViewProduct.id}`}
+                                            className="flex-1 bg-brand-primary text-white py-4 rounded-xl font-bold text-center hover:bg-brand-primary/90 transition-all shadow-lg shadow-brand-primary/20"
+                                            onClick={() => setQuickViewProduct(null)}
+                                        >
+                                            상세 페이지 보기
+                                        </Link>
+                                    </div>
+                                    <div className="flex gap-4 mt-4">
+                                        <button className="flex-1 border border-brand-secondary text-brand-primary py-4 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-brand-secondary transition-all">
+                                            <ShoppingCart size={18} />
+                                            장바구니 담기
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </motion.div>
+                    </>
+                )}
+            </AnimatePresence>
         </div>
     );
 };
